@@ -150,6 +150,24 @@
   .badge-fixed { background: #1e293b; color: #94a3b8; }
   .badge-variable { background: #1e3a5f; color: #60a5fa; }
 
+  .type-toggle {
+    background: none;
+    border: 1px solid #334155;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 12px;
+    cursor: pointer;
+    letter-spacing: .03em;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+
+  .type-toggle.is-fixed { color: #94a3b8; border-color: #334155; }
+  .type-toggle.is-fixed:hover { background: #1e293b; border-color: #475569; }
+
+  .type-toggle.is-variable { color: #60a5fa; border-color: #1e3a5f; background: #1e3a5f22; }
+  .type-toggle.is-variable:hover { background: #1e3a5f; }
+
   .remove-btn {
     background: none;
     border: none;
@@ -559,17 +577,17 @@ function renderCosts() {
   state.costs.forEach(c => {
     const row = document.createElement('div');
     row.className = 'cost-row';
-    const badge = c.type === 'fixed'
-      ? '<span class="badge badge-fixed">固定金額</span>'
-      : '<span class="badge badge-variable">依人數計算</span>';
-    const typeLabel = c.type === 'fixed' ? '固定金額' : '依人數計算';
     row.innerHTML = `
       <div class="cost-name">${esc(c.name)}</div>
       <div class="cost-note">${esc(c.note)}</div>
       <div class="cost-amount">
         <input type="number" value="${c.amount}" min="0" data-id="${c.id}" onchange="updateAmount(${c.id}, this.value)">
       </div>
-      <div class="cost-type">${badge}</div>
+      <div class="cost-type">
+        <button class="type-toggle ${c.type === 'fixed' ? 'is-fixed' : 'is-variable'}" onclick="toggleType(${c.id})">
+          ${c.type === 'fixed' ? '固定金額' : '依人數計算'}
+        </button>
+      </div>
       <button class="remove-btn" onclick="removeRow(${c.id})">×</button>
     `;
     container.appendChild(row);
@@ -583,6 +601,11 @@ function esc(s) {
 function updateAmount(id, val) {
   const c = state.costs.find(x => x.id === id);
   if (c) { c.amount = parseFloat(val) || 0; save(); recalc(); }
+}
+
+function toggleType(id) {
+  const c = state.costs.find(x => x.id === id);
+  if (c) { c.type = c.type === 'fixed' ? 'variable' : 'fixed'; save(); renderCosts(); recalc(); }
 }
 
 function removeRow(id) {
