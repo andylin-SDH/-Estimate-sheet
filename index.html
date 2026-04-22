@@ -502,6 +502,20 @@
 </div>
 
 <script>
+// ── URL STATE ──
+function saveToUrl() {
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  history.replaceState(null, '', '#' + encoded);
+}
+
+function loadFromUrl() {
+  try {
+    const hash = location.hash.slice(1);
+    if (hash) return JSON.parse(decodeURIComponent(escape(atob(hash))));
+  } catch(e) {}
+  return null;
+}
+
 // ── DEFAULT DATA ──
 const DEFAULT_COSTS = [
   { id: 1, name: '場地租借', note: '會議廳/教室，含茶水區', amount: 15000, type: 'fixed' },
@@ -519,10 +533,8 @@ const PAYMENT_FEE_RATE = 0.03;
 let state = load();
 
 function load() {
-  try {
-    const s = localStorage.getItem('kol-calc');
-    if (s) return JSON.parse(s);
-  } catch(e) {}
+  const fromUrl = loadFromUrl();
+  if (fromUrl) return fromUrl;
   return {
     students: 33,
     price: 6600,
@@ -533,7 +545,7 @@ function load() {
 }
 
 function save() {
-  localStorage.setItem('kol-calc', JSON.stringify(state));
+  saveToUrl();
 }
 
 // ── RENDER ──
