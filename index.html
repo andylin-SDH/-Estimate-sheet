@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOL 活動收益試算</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0b1120;
+    color: #e2e8f0;
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* ── MAIN PANEL ── */
+  .main {
+    flex: 1;
+    padding: 28px 32px;
+    overflow-y: auto;
+    max-width: 900px;
+  }
+
+  h2.section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #94a3b8;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .card {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  /* sliders section */
+  .sliders-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .slider-block label {
+    display: block;
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 6px;
+    letter-spacing: .04em;
+  }
+
+  .slider-value {
+    font-size: 26px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 14px;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: #1e3a5f;
+    border-radius: 4px;
+    outline: none;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    background: #3b82f6;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid #0b1120;
+    box-shadow: 0 0 0 2px #3b82f6;
+  }
+
+  /* cost table */
+  .cost-header {
+    display: grid;
+    grid-template-columns: 160px 1fr 140px 160px 28px;
+    gap: 8px;
+    font-size: 11px;
+    color: #64748b;
+    letter-spacing: .06em;
+    padding: 0 0 10px;
+    border-bottom: 1px solid #1e293b;
+    margin-bottom: 4px;
+  }
+
+  .cost-row {
+    display: grid;
+    grid-template-columns: 160px 1fr 140px 160px 28px;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #0f172a;
+  }
+
+  .cost-row:last-child { border-bottom: none; }
+
+  .cost-name {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .cost-note {
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  .cost-amount input {
+    width: 120px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 14px;
+    padding: 7px 10px;
+    outline: none;
+    transition: border-color .15s;
+  }
+
+  .cost-amount input:focus { border-color: #3b82f6; }
+
+  .cost-type {
+    font-size: 12px;
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-weight: 600;
+    letter-spacing: .03em;
+  }
+
+  .badge-fixed { background: #1e293b; color: #94a3b8; }
+  .badge-variable { background: #1e3a5f; color: #60a5fa; }
+
+  .remove-btn {
+    background: none;
+    border: none;
+    color: #475569;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: color .15s, background .15s;
+    line-height: 1;
+  }
+
+  .remove-btn:hover { color: #ef4444; background: #1e293b; }
+
+  /* add row */
+  .add-row {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px dashed #1e3a5f;
+    border-radius: 8px;
+    color: #3b82f6;
+    font-size: 13px;
+    cursor: pointer;
+    text-align: center;
+    transition: background .15s;
+  }
+
+  .add-row:hover { background: #1e293b; }
+
+  /* split section */
+  .split-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    color: #cbd5e1;
+    margin-bottom: 14px;
+  }
+
+  .split-label span:last-child {
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .split-bar {
+    display: grid;
+    grid-template-columns: var(--kol-pct, 75%) auto;
+    border-radius: 8px;
+    overflow: hidden;
+    height: 40px;
+    margin-top: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+
+  .split-kol {
+    background: #1d4ed8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .split-co {
+    background: #1e40af;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .split-note {
+    margin-top: 10px;
+    font-size: 11px;
+    color: #475569;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 310px;
+    background: #0f172a;
+    border-left: 1px solid #1e293b;
+    padding: 28px 20px;
+    overflow-y: auto;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+
+  .sidebar h2 { margin-bottom: 16px; }
+
+  .metric-card {
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .metric-card .meta {
+    font-size: 11px;
+    margin-bottom: 4px;
+    opacity: .75;
+  }
+
+  .metric-card .big {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -.5px;
+  }
+
+  .metric-card .sub {
+    font-size: 11px;
+    margin-top: 4px;
+    opacity: .7;
+  }
+
+  .card-revenue { background: #1e3a5f; color: #93c5fd; }
+  .card-revenue .big { color: #60a5fa; }
+
+  .card-profit { background: #1e3a5f; color: #bfdbfe; }
+  .card-profit .big { color: #fff; }
+
+  .breakdown-title {
+    font-size: 12px;
+    color: #64748b;
+    letter-spacing: .06em;
+    margin: 18px 0 10px;
+    text-transform: uppercase;
+  }
+
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #94a3b8;
+    padding: 5px 0;
+    border-bottom: 1px solid #1e293b;
+  }
+
+  .breakdown-row:last-child { border-bottom: none; }
+
+  .breakdown-row.total {
+    color: #e2e8f0;
+    font-weight: 700;
+    font-size: 14px;
+    margin-top: 4px;
+  }
+
+  .breakdown-row span:last-child { color: #e2e8f0; }
+
+  .split-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .split-card {
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .split-card .label {
+    font-size: 11px;
+    margin-bottom: 6px;
+    opacity: .75;
+  }
+
+  .split-card .amount {
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .split-card-kol { background: #1d4ed8; color: #bfdbfe; }
+  .split-card-kol .amount { color: #fff; }
+
+  .split-card-co { background: #1e3a5f; color: #93c5fd; }
+  .split-card-co .amount { color: #60a5fa; }
+
+  /* modal for adding row */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.6);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 14px;
+    padding: 28px;
+    width: 400px;
+  }
+
+  .modal h3 { font-size: 16px; margin-bottom: 20px; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 14px;
+    padding: 8px 10px;
+    outline: none;
+  }
+
+  .field select option { background: #1e293b; }
+
+  .modal-btns {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    justify-content: flex-end;
+  }
+
+  .btn {
+    padding: 8px 18px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+  }
+
+  .btn-cancel { background: #1e293b; color: #94a3b8; }
+  .btn-confirm { background: #3b82f6; color: #fff; }
+  .btn-cancel:hover { background: #334155; }
+  .btn-confirm:hover { background: #2563eb; }
+</style>
+</head>
+<body>
+
+<!-- MAIN -->
+<div class="main">
+
+  <h2 class="section-title">基本參數</h2>
+  <div class="card">
+    <div class="sliders-grid">
+      <div class="slider-block">
+        <label>招生人數</label>
+        <div class="slider-value"><span id="students-val">33</span> 人</div>
+        <input type="range" id="students" min="1" max="200" value="33">
+      </div>
+      <div class="slider-block">
+        <label>每人票價（NT$）</label>
+        <div class="slider-value">NT$<span id="price-val">6,600</span></div>
+        <input type="range" id="price" min="500" max="30000" step="100" value="6600">
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section-title">成本明細</h2>
+  <div class="card">
+    <div class="cost-header">
+      <div>項目名稱</div>
+      <div>備註說明</div>
+      <div>金額（NT$）</div>
+      <div>人數浮動說明</div>
+      <div></div>
+    </div>
+    <div id="cost-rows"></div>
+    <div class="add-row" onclick="openModal()">＋ 新增成本項目</div>
+  </div>
+
+  <h2 class="section-title">分潤比例設定</h2>
+  <div class="card">
+    <div class="split-label">
+      <span>公司分潤比例（對毛利）</span>
+      <span id="co-pct-display">25%</span>
+    </div>
+    <input type="range" id="co-split" min="0" max="100" value="25">
+    <div class="split-bar" id="split-bar" style="--kol-pct:75%">
+      <div class="split-kol" id="split-kol-label">KOL 75%</div>
+      <div class="split-co" id="split-co-label">公司 25%</div>
+    </div>
+    <div class="split-note">分潤以「扣除全部成本後之毛利」為基礎計算。</div>
+  </div>
+
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <h2 class="section-title">收益總覽</h2>
+
+  <div class="metric-card card-revenue">
+    <div class="meta">總收入</div>
+    <div class="big" id="s-revenue">NT$0</div>
+    <div class="sub" id="s-revenue-sub">0人 × NT$0</div>
+  </div>
+
+  <div class="metric-card card-profit">
+    <div class="meta">毛利（稅前）</div>
+    <div class="big" id="s-profit">NT$0</div>
+    <div class="sub" id="s-profit-rate">毛利率 0%</div>
+  </div>
+
+  <div class="breakdown-title">成本拆解</div>
+  <div id="s-breakdown"></div>
+
+  <div class="breakdown-title">分潤試算</div>
+  <div class="split-grid">
+    <div class="split-card split-card-kol">
+      <div class="label">KOL 分潤</div>
+      <div class="amount" id="s-kol">NT$0</div>
+    </div>
+    <div class="split-card split-card-co">
+      <div class="label">公司分潤</div>
+      <div class="amount" id="s-co">NT$0</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3>新增成本項目</h3>
+    <div class="field">
+      <label>項目名稱</label>
+      <input type="text" id="m-name" placeholder="例：攝影師費用">
+    </div>
+    <div class="field">
+      <label>備註說明</label>
+      <input type="text" id="m-note" placeholder="簡短說明">
+    </div>
+    <div class="field">
+      <label>金額（NT$）</label>
+      <input type="number" id="m-amount" placeholder="0" min="0">
+    </div>
+    <div class="field">
+      <label>計算方式</label>
+      <select id="m-type">
+        <option value="fixed">固定金額</option>
+        <option value="variable">依人數計算（每人單位）</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn btn-confirm" onclick="confirmAdd()">新增</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DEFAULT DATA ──
+const DEFAULT_COSTS = [
+  { id: 1, name: '場地租借', note: '會議廳/教室，含茶水區', amount: 15000, type: 'fixed' },
+  { id: 2, name: '餐飲茶點', note: '咖啡、茶點，每人約200元', amount: 200, type: 'variable' },
+  { id: 3, name: '設備／影音', note: '投影、收音、直播備援', amount: 8000, type: 'fixed' },
+  { id: 4, name: '課程講義印製', note: '含紙袋，每人約150元', amount: 150, type: 'variable' },
+  { id: 5, name: '行銷廣告費', note: '社群廣告、KV設計、頁面', amount: 12000, type: 'fixed' },
+  { id: 6, name: '活動執行人力', note: '現場工作人員2-3人', amount: 8000, type: 'fixed' },
+  { id: 7, name: '其他雜支', note: '禮品、不可預期支出', amount: 5000, type: 'fixed' },
+];
+
+const PAYMENT_FEE_RATE = 0.03;
+
+// ── STATE ──
+let state = load();
+
+function load() {
+  try {
+    const s = localStorage.getItem('kol-calc');
+    if (s) return JSON.parse(s);
+  } catch(e) {}
+  return {
+    students: 33,
+    price: 6600,
+    coSplit: 25,
+    costs: JSON.parse(JSON.stringify(DEFAULT_COSTS)),
+    nextId: 8,
+  };
+}
+
+function save() {
+  localStorage.setItem('kol-calc', JSON.stringify(state));
+}
+
+// ── RENDER ──
+function fmt(n) {
+  return 'NT$' + Math.round(n).toLocaleString('zh-TW');
+}
+
+function renderCosts() {
+  const container = document.getElementById('cost-rows');
+  container.innerHTML = '';
+  state.costs.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'cost-row';
+    const badge = c.type === 'fixed'
+      ? '<span class="badge badge-fixed">固定金額</span>'
+      : '<span class="badge badge-variable">依人數計算</span>';
+    const typeLabel = c.type === 'fixed' ? '固定金額' : '依人數計算';
+    row.innerHTML = `
+      <div class="cost-name">${esc(c.name)}</div>
+      <div class="cost-note">${esc(c.note)}</div>
+      <div class="cost-amount">
+        <input type="number" value="${c.amount}" min="0" data-id="${c.id}" onchange="updateAmount(${c.id}, this.value)">
+      </div>
+      <div class="cost-type">${badge}</div>
+      <button class="remove-btn" onclick="removeRow(${c.id})">×</button>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function updateAmount(id, val) {
+  const c = state.costs.find(x => x.id === id);
+  if (c) { c.amount = parseFloat(val) || 0; save(); recalc(); }
+}
+
+function removeRow(id) {
+  state.costs = state.costs.filter(x => x.id !== id);
+  save(); renderCosts(); recalc();
+}
+
+function recalc() {
+  const n = state.students;
+  const p = state.price;
+  const revenue = n * p;
+
+  let fixedTotal = 0, variableTotal = 0;
+  state.costs.forEach(c => {
+    if (c.type === 'fixed') fixedTotal += c.amount;
+    else variableTotal += c.amount * n;
+  });
+
+  const paymentFee = revenue * PAYMENT_FEE_RATE;
+  const totalCost = fixedTotal + variableTotal + paymentFee;
+  const profit = revenue - totalCost;
+  const profitRate = revenue > 0 ? (profit / revenue * 100) : 0;
+
+  const kolAmt = profit * (1 - state.coSplit / 100);
+  const coAmt = profit * (state.coSplit / 100);
+
+  // update sidebar
+  document.getElementById('s-revenue').textContent = fmt(revenue);
+  document.getElementById('s-revenue-sub').textContent = `${n}人 × NT$${p.toLocaleString()}`;
+  document.getElementById('s-profit').textContent = fmt(profit);
+  document.getElementById('s-profit-rate').textContent = `毛利率 ${Math.round(profitRate)}%`;
+  document.getElementById('s-kol').textContent = fmt(kolAmt);
+  document.getElementById('s-co').textContent = fmt(coAmt);
+
+  // breakdown
+  const bd = document.getElementById('s-breakdown');
+  let html = '';
+  state.costs.forEach(c => {
+    const amt = c.type === 'fixed' ? c.amount : c.amount * n;
+    const label = c.type === 'variable' ? `${esc(c.name)} ×人數` : esc(c.name);
+    html += `<div class="breakdown-row"><span>${label}</span><span>${fmt(amt)}</span></div>`;
+  });
+  html += `<div class="breakdown-row"><span>金流手續費 3%</span><span>${fmt(paymentFee)}</span></div>`;
+  html += `<div class="breakdown-row total"><span>成本合計</span><span>${fmt(totalCost)}</span></div>`;
+  bd.innerHTML = html;
+}
+
+// ── CONTROLS ──
+document.getElementById('students').addEventListener('input', function() {
+  state.students = parseInt(this.value);
+  document.getElementById('students-val').textContent = state.students;
+  save(); recalc();
+});
+
+document.getElementById('price').addEventListener('input', function() {
+  state.price = parseInt(this.value);
+  document.getElementById('price-val').textContent = state.price.toLocaleString();
+  save(); recalc();
+});
+
+document.getElementById('co-split').addEventListener('input', function() {
+  state.coSplit = parseInt(this.value);
+  const kol = 100 - state.coSplit;
+  document.getElementById('co-pct-display').textContent = state.coSplit + '%';
+  document.getElementById('split-bar').style.setProperty('--kol-pct', kol + '%');
+  document.getElementById('split-kol-label').textContent = `KOL ${kol}%`;
+  document.getElementById('split-co-label').textContent = `公司 ${state.coSplit}%`;
+  save(); recalc();
+});
+
+// ── MODAL ──
+function openModal() {
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('m-name').value = '';
+  document.getElementById('m-note').value = '';
+  document.getElementById('m-amount').value = '';
+  document.getElementById('m-type').value = 'fixed';
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+function confirmAdd() {
+  const name = document.getElementById('m-name').value.trim();
+  if (!name) { alert('請輸入項目名稱'); return; }
+  const item = {
+    id: state.nextId++,
+    name,
+    note: document.getElementById('m-note').value.trim(),
+    amount: parseFloat(document.getElementById('m-amount').value) || 0,
+    type: document.getElementById('m-type').value,
+  };
+  state.costs.push(item);
+  save(); renderCosts(); recalc(); closeModal();
+}
+
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── INIT ──
+document.getElementById('students').value = state.students;
+document.getElementById('students-val').textContent = state.students;
+document.getElementById('price').value = state.price;
+document.getElementById('price-val').textContent = state.price.toLocaleString();
+document.getElementById('co-split').value = state.coSplit;
+const kolPct = 100 - state.coSplit;
+document.getElementById('co-pct-display').textContent = state.coSplit + '%';
+document.getElementById('split-bar').style.setProperty('--kol-pct', kolPct + '%');
+document.getElementById('split-kol-label').textContent = `KOL ${kolPct}%`;
+document.getElementById('split-co-label').textContent = `公司 ${state.coSplit}%`;
+
+renderCosts();
+recalc();
+</script>
+</body>
+</html>
